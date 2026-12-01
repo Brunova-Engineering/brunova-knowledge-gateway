@@ -950,6 +950,7 @@ SIGNAL_WORKER_TOOLS = {
 
 TOOL_CAPABILITIES: dict[str, str] = {
     "presence_get_dashboard": "read",
+    "presence_get_learning": "read",
     "presence_list_ideas": "read",
     "presence_list_drafts": "read",
     "presence_list_interactions": "read",
