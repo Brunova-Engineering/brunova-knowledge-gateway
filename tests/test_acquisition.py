@@ -630,7 +630,10 @@ def test_exploration_map_preserves_output_arrays_and_direct_exploration_forwards
         calls.append(request)
         if request.method == "GET":
             assert request.url.path.endswith("/exploration/map")
-            assert dict(request.url.params) == {"cycleId": "cycle-1", "market": "MX"}
+            expected = {"cycleId": "cycle-1", "market": "MX"}
+            if "cursor" in request.url.params:
+                expected["cursor"] = "a" * 64 + ".75"
+            assert dict(request.url.params) == expected
             return httpx.Response(200, json=map_result)
         assert request.method == "POST"
         assert request.url.path.endswith("/exploration/commands")
@@ -640,6 +643,10 @@ def test_exploration_map_preserves_output_arrays_and_direct_exploration_forwards
     result = unpack(asyncio.run(mcp_server.call_tool("acquisition_get_exploration_map", {
         "cycle_id": "cycle-1", "market": "MX",
     })))
+    continuation = unpack(asyncio.run(mcp_server.call_tool("acquisition_get_exploration_map", {
+        "cycle_id": "cycle-1", "market": "MX", "cursor": "a" * 64 + ".75",
+    })))
+    assert continuation["data"] == map_result
     assert result["data"] == map_result
     assert result["data"]["companyProfiles"] == map_result["companyProfiles"]
     assert all(isinstance(result["data"][key], list) for key in (
