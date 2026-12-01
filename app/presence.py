@@ -17,7 +17,7 @@ from app.auth.principals import active_principal
 
 Identifier = Annotated[str, Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")]
 TOOLS = frozenset({
-    "presence_get_dashboard", "presence_list_ideas", "presence_list_drafts",
+    "presence_get_dashboard", "presence_get_learning", "presence_list_ideas", "presence_list_drafts",
     "presence_list_interactions", "presence_list_ad_proposals", "presence_list_runs",
     "presence_add_idea", "presence_create_draft", "presence_record_interaction",
     "presence_propose_ad", "presence_start_run", "presence_finish_run",
@@ -77,6 +77,11 @@ def register_presence_tools(server: Any) -> None:
         return await _request("GET", "/dashboard")
 
     @server.tool()
+    async def presence_get_learning() -> CallToolResult:
+        """Read aggregated outcomes by draft; contains no evidence or personal data."""
+        return await _request("GET", "/learning")
+
+    @server.tool()
     async def presence_list_ideas() -> CallToolResult:
         """List sourced editorial ideas; a source is evidence, not permission to reuse its content."""
         return await _request("GET", "/ideas")
@@ -130,10 +135,24 @@ def register_presence_tools(server: Any) -> None:
     async def presence_add_idea(command_id: Identifier, title: Annotated[str, Field(min_length=5, max_length=160)],
                                 angle: Annotated[str, Field(min_length=10, max_length=1000)],
                                 source_url: Annotated[str, Field(min_length=9, max_length=1200)],
-                                source_note: Annotated[str, Field(min_length=10, max_length=1000)]) -> CallToolResult:
+                                source_note: Annotated[str, Field(min_length=10, max_length=1000)],
+                                project_origin: Literal["JORGE", "DEV01_HQ"] | None = None,
+                                project_evidence: Annotated[str, Field(max_length=500)] | None = None,
+                                claim_type: Literal["DEMONSTRATED", "EXTENSION"] | None = None,
+                                next_action: Annotated[str, Field(max_length=250)] | None = None,
+                                plan_version: int | None = None) -> CallToolResult:
         """Add one sourced editorial idea after reading the original page. No social effect."""
-        return await _request("POST", "/ideas", {"commandId": command_id, "title": title, "angle": angle,
-                                                  "sourceUrl": source_url, "sourceNote": source_note})
+        payload = {"commandId": command_id, "title": title, "angle": angle,
+                   "sourceUrl": source_url, "sourceNote": source_note}
+        optional_fields = {
+            "projectOrigin": project_origin,
+            "projectEvidence": project_evidence,
+            "claimType": claim_type,
+            "nextAction": next_action,
+            "planVersion": plan_version,
+        }
+        payload.update({key: value for key, value in optional_fields.items() if value is not None})
+        return await _request("POST", "/ideas", payload)
 
     @server.tool()
     async def presence_create_draft(command_id: Identifier, idea_id: Identifier,
