@@ -28,7 +28,8 @@ TOOLS = frozenset({
 })
 
 
-async def _request(method: str, path: str, body: dict | None = None) -> CallToolResult:
+async def _request(method: str, path: str, body: dict | None = None,
+                   query_params: dict[str, str | int] | None = None) -> CallToolResult:
     principal = active_principal()
     cid = correlation_id(body.get("commandId") if body else None)
     status, code, payload = 503, "PRESENCE_UNAVAILABLE", {"code": "PRESENCE_UNAVAILABLE"}
@@ -47,8 +48,9 @@ async def _request(method: str, path: str, body: dict | None = None) -> CallTool
             try:
                 async with httpx.AsyncClient(timeout=12, follow_redirects=False, trust_env=False) as client:
                     response = await client.request(method, base.rstrip("/") + "/api/presence/v1" + path,
-                                                    json=body, headers={"Authorization": "Bearer " + secret,
-                                                                        "x-correlation-id": cid})
+                                                    json=body, params=query_params,
+                                                    headers={"Authorization": "Bearer " + secret,
+                                                             "x-correlation-id": cid})
                 if len(response.content) > 128_000:
                     raise ValueError("response_too_large")
                 data = response.json()
@@ -77,9 +79,14 @@ def register_presence_tools(server: Any) -> None:
         return await _request("GET", "/dashboard")
 
     @server.tool()
-    async def presence_get_learning() -> CallToolResult:
-        """Read aggregated outcomes by draft; contains no evidence or personal data."""
-        return await _request("GET", "/learning")
+    async def presence_get_learning(cycle_id: Identifier | None = None,
+                                    after: Annotated[str, Field(min_length=1, max_length=128)] | None = None,
+                                    limit: Annotated[int, Field(ge=1, le=50)] | None = None) -> CallToolResult:
+        """Read cycle totals and bounded per-draft outcome aggregates; no evidence or personal data."""
+        params = {key: value for key, value in {
+            "cycleId": cycle_id, "after": after, "limit": limit,
+        }.items() if value is not None}
+        return await _request("GET", "/learning", query_params=params or None)
 
     @server.tool()
     async def presence_list_ideas() -> CallToolResult:
