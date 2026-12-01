@@ -201,9 +201,13 @@ def register_acquisition_tools(server: Any) -> None:
 
     @server.tool()
     async def acquisition_get_exploration_map(cycle_id: Identifier,
-            market: Literal["MX", "US"]) -> CallToolResult:
-        """Read one market's current exploration map, company profiles, pending work and provenance. Call once for MX and once for US when both are needed; a combined map can exceed the bounded response. An UNVERIFIED lead is retained for follow-up and is not a verified supply-chain relationship."""
-        return await portal_request("GET", "/exploration/map", params={"cycleId": cycle_id, "market": market})
+            market: Literal["MX", "US"],
+            cursor: Annotated[str, Field(pattern=r"^[a-f0-9]{64}\.[0-9]{1,8}$")] | None = None) -> CallToolResult:
+        """Read the market map and company evidence. When pagination.nextCursor is present, pass it back with the same cycle and market before concluding there is no work. A MAP_CHANGED conflict means restart at page one. UNVERIFIED leads are not verified relationships."""
+        params = {"cycleId": cycle_id, "market": market}
+        if cursor is not None:
+            params["cursor"] = cursor
+        return await portal_request("GET", "/exploration/map", params=params)
 
     @server.tool()
     async def acquisition_get_chain_work_focus(cycle_id: Identifier,
