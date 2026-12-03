@@ -16,10 +16,14 @@ from app.audit import correlation_id, emit_audit_record
 from app.auth.principals import active_principal
 
 Identifier = Annotated[str, Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")]
+ENRICH_IDEA_FIELDS = frozenset({
+    "command_id", "idea_id", "expected_updated_at", "reason", "source_url", "source_note",
+    "project_origin", "project_evidence", "claim_type", "next_action", "plan_version",
+})
 TOOLS = frozenset({
     "presence_get_dashboard", "presence_get_learning", "presence_list_ideas", "presence_list_drafts",
     "presence_list_interactions", "presence_list_ad_proposals", "presence_list_runs",
-    "presence_add_idea", "presence_create_draft", "presence_record_interaction",
+    "presence_add_idea", "presence_enrich_idea", "presence_create_draft", "presence_record_interaction",
     "presence_propose_ad", "presence_start_run", "presence_finish_run",
     "presence_list_assets", "presence_list_calendar", "presence_list_metric_snapshots",
     "presence_list_channel_snapshots", "presence_record_channel_snapshot",
@@ -160,6 +164,30 @@ def register_presence_tools(server: Any) -> None:
         }
         payload.update({key: value for key, value in optional_fields.items() if value is not None})
         return await _request("POST", "/ideas", payload)
+
+    @server.tool()
+    async def presence_enrich_idea(command_id: Identifier, idea_id: Identifier,
+            expected_updated_at: Annotated[str, Field(min_length=20, max_length=40)],
+            reason: Annotated[str, Field(min_length=1, max_length=1000)],
+            source_url: Annotated[str, Field(min_length=9, max_length=1200, pattern=r"^https://")],
+            source_note: Annotated[str, Field(min_length=1, max_length=1000)],
+            project_origin: Literal["JORGE", "DEV01_HQ"],
+            project_evidence: Annotated[str, Field(min_length=1, max_length=500)],
+            claim_type: Literal["DEMONSTRATED", "EXTENSION"],
+            next_action: Annotated[str, Field(min_length=1, max_length=250)],
+            plan_version: Annotated[int, Field(ge=1)]) -> CallToolResult:
+        """Qualify an existing human idea after reading real project evidence and its original HTTPS source.
+
+        Only RESEARCH_REQUIRED ideas can be enriched. Preserve the original request and human priority;
+        pass the displayed version to detect concurrent edits. Missing proof remains a research block.
+        This neither creates another idea nor approves, schedules or publishes anything.
+        """
+        return await _request("POST", f"/ideas/{idea_id}/enrichment", {
+            "commandId": command_id, "expectedUpdatedAt": expected_updated_at, "reason": reason,
+            "sourceUrl": source_url, "sourceNote": source_note, "projectOrigin": project_origin,
+            "projectEvidence": project_evidence, "claimType": claim_type, "nextAction": next_action,
+            "planVersion": plan_version,
+        })
 
     @server.tool()
     async def presence_create_draft(command_id: Identifier, idea_id: Identifier,

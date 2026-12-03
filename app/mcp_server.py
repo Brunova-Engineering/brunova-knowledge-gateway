@@ -22,7 +22,7 @@ from pydantic import BaseModel
 
 from app.acquisition import TOOLS as ACQUISITION_TOOLS
 from app.acquisition import register_acquisition_tools
-from app.presence import TOOLS as PRESENCE_TOOLS, register_presence_tools
+from app.presence import ENRICH_IDEA_FIELDS, TOOLS as PRESENCE_TOOLS, register_presence_tools
 from app.adapters.google_workspace.errors import WorkspaceAdapterError
 from app.adapters.google_workspace.models import (
     ArtifactConversionTarget,
@@ -330,6 +330,12 @@ class BrunovaMCPServer(MCPServer):
 
     async def list_tools(self) -> list[MCPTool]:
         tools = await super().list_tools()
+        tools = [
+            tool.model_copy(update={"input_schema": {
+                **tool.input_schema, "additionalProperties": False,
+            }}) if tool.name == "presence_enrich_idea" else tool
+            for tool in tools
+        ]
         principal = active_principal()
         effective_capabilities = _effective_developer_capabilities(principal)
         tools = [
@@ -741,6 +747,13 @@ class BrunovaMCPServer(MCPServer):
                 content=[TextContent(type="text", text="tool_denied: The requested operation is not authorized.")],
                 is_error=True,
             )
+        # The SDK otherwise ignores unknown function arguments. Human priority
+        # and review/publication controls are never enrichment inputs.
+        if name == "presence_enrich_idea" and set(arguments or {}) - ENRICH_IDEA_FIELDS:
+            return CallToolResult(
+                content=[TextContent(type="text", text="PRESENCE_VALIDATION_FAILED: bounded arguments required.")],
+                is_error=True,
+            )
         is_n8n = name.startswith("n8n_") and name not in N8N_STATIC_TOOLS
         is_openwa = name.startswith("openwa_") and name not in {
             "openwa_status", "openwa_list_tools"
@@ -962,6 +975,7 @@ TOOL_CAPABILITIES: dict[str, str] = {
     "presence_list_channel_snapshots": "read",
     "presence_list_response_suggestions": "read",
     "presence_add_idea": "create",
+    "presence_enrich_idea": "update",
     "presence_create_draft": "create",
     "presence_record_interaction": "create",
     "presence_propose_ad": "create",
