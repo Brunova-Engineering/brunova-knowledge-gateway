@@ -1,5 +1,13 @@
 # Brunova Knowledge Gateway
 
+## Presence: qualify a human idea in place
+
+`presence_enrich_idea` adds verified original-source and project evidence to the
+same research-pending idea through Portal Backend. It preserves the human request
+and priority, requires the displayed version and a stable command ID, and grants
+no review or publication authority. Unknown arguments are rejected before
+forwarding. See [the bounded contract and local verification](docs/presence-idea-enrichment.md).
+
 ## 7E-C.4 Management workspace tools
 
 `acquisition_archive_candidate` and `acquisition_restore_candidate` are narrow
