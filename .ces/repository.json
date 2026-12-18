@@ -21,10 +21,21 @@
     "Dockerfile",
     "app/adapters/n8n/config.py",
     "app/adapters/hubspot/models.py",
-    "tests/test_errors.py"
+    "tests/test_errors.py",
+    "README.md",
+    "AGENTS.md",
+    "policy_backend/tests/test_policy_backend.py",
+    "policy_backend_v2/tests/test_decision.py",
+    "policy_backend_v2/tests/test_github_repository_lifecycle.py",
+    "policy_backend_v2/tests/test_governance_contract.py",
+    "policy_backend_v2/tests/test_repository_lifecycle.py",
+    "policy_backend_v2/tests/test_repository_publication.py",
+    ".github/workflows/production-cloud-run.yml"
   ],
   "id": "5757abbe-34d9-446d-bc2a-238663384fd9",
   "ledger_schema": 1,
   "schema": 1,
-  "trust": "GENERATED"
+  "trust": "GENERATED",
+  "reviewed_at": "2026-12-18",
+  "reviewed_commit": "7c9e4836ed43a23ec4b83f4302ad862dca742b43"
 }

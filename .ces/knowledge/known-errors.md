@@ -10,3 +10,23 @@
 - `docs/openwa-approval-propagation.md`
 - `app/spreadsheet_production.py`
 - `docs/sheets-validation-production-proof.md`
+
+## Checkout review (2026-12-18)
+
+Native Sheets images remain a documented ADR limitation. Sheets inspection and mutation have distinct concurrency guarantees. A missing tool in an initial catalog requires principal/capability/runtime diagnosis before an outage conclusion.
+
+Use the cited tests and current source contract to reproduce a reported failure. Record the observed symptom, exact boundary, confirmed cause, correction and target verification when a new incident is established.
+
+## Source evidence
+
+- [README.md](../../README.md)
+- [AGENTS.md](../../AGENTS.md)
+- [requirements.txt](../../requirements.txt)
+- [Dockerfile](../../Dockerfile)
+- [policy_backend/tests/test_policy_backend.py](../../policy_backend/tests/test_policy_backend.py)
+- [policy_backend_v2/tests/test_decision.py](../../policy_backend_v2/tests/test_decision.py)
+- [policy_backend_v2/tests/test_github_repository_lifecycle.py](../../policy_backend_v2/tests/test_github_repository_lifecycle.py)
+- [policy_backend_v2/tests/test_governance_contract.py](../../policy_backend_v2/tests/test_governance_contract.py)
+- [policy_backend_v2/tests/test_repository_lifecycle.py](../../policy_backend_v2/tests/test_repository_lifecycle.py)
+- [policy_backend_v2/tests/test_repository_publication.py](../../policy_backend_v2/tests/test_repository_publication.py)
+- [.github/workflows/production-cloud-run.yml](../../.github/workflows/production-cloud-run.yml)
