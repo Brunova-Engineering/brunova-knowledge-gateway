@@ -23,3 +23,25 @@ A separate read-only Management tool lists bounded Facebook and Instagram reply-
 - `app/source_proposal_store.py`
 - `app/adapters/hubspot/token_store.py`
 - `app/adapters/n8n/config.py`
+
+## Checkout review (2026-12-18)
+
+FastAPI exposes governed HTTP and MCP tools. Google Workspace, OpenWA, HubSpot and other adapters stay behind source-access and capability checks. Acquisition and Presence operations delegate through Portal Backend to their owning engines.
+
+
+
+The inspected checkout separates `.github`, `app`, `docs`, `infra`, `policy_backend`, `policy_backend_v2`, `scripts`, `tests`.
+
+## Source evidence
+
+- [README.md](../../README.md)
+- [AGENTS.md](../../AGENTS.md)
+- [requirements.txt](../../requirements.txt)
+- [Dockerfile](../../Dockerfile)
+- [policy_backend/tests/test_policy_backend.py](../../policy_backend/tests/test_policy_backend.py)
+- [policy_backend_v2/tests/test_decision.py](../../policy_backend_v2/tests/test_decision.py)
+- [policy_backend_v2/tests/test_github_repository_lifecycle.py](../../policy_backend_v2/tests/test_github_repository_lifecycle.py)
+- [policy_backend_v2/tests/test_governance_contract.py](../../policy_backend_v2/tests/test_governance_contract.py)
+- [policy_backend_v2/tests/test_repository_lifecycle.py](../../policy_backend_v2/tests/test_repository_lifecycle.py)
+- [policy_backend_v2/tests/test_repository_publication.py](../../policy_backend_v2/tests/test_repository_publication.py)
+- [.github/workflows/production-cloud-run.yml](../../.github/workflows/production-cloud-run.yml)

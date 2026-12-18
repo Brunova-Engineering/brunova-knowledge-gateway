@@ -13,3 +13,25 @@ The Dockerfile installs Python dependencies and runs `uvicorn app.main:app` on p
 - `tests/test_signal_lifecycle_policy.py`
 - `tests/test_errors.py`
 - `docs/sheets-validation-production-proof.md`
+
+## Checkout review (2026-12-18)
+
+Install the declared Python requirements in an isolated environment and run the tests selected by the change. The Dockerfile defines the HTTP runtime. Production build and traffic promotion follow the GitHub Actions deployment contract.
+
+Focused regression entry points include `policy_backend/tests/test_policy_backend.py`, `policy_backend_v2/tests/test_decision.py`, `policy_backend_v2/tests/test_github_repository_lifecycle.py`, `policy_backend_v2/tests/test_governance_contract.py`, `policy_backend_v2/tests/test_repository_lifecycle.py`, `policy_backend_v2/tests/test_repository_publication.py`.
+
+For CES maintenance, inspect `ces activation . --json`, read the relevant domain, update verified durable facts, run `git diff --check` and confirm scoped Git publication. Machine activation is registered independently for each checkout.
+
+## Source evidence
+
+- [README.md](../../README.md)
+- [AGENTS.md](../../AGENTS.md)
+- [requirements.txt](../../requirements.txt)
+- [Dockerfile](../../Dockerfile)
+- [policy_backend/tests/test_policy_backend.py](../../policy_backend/tests/test_policy_backend.py)
+- [policy_backend_v2/tests/test_decision.py](../../policy_backend_v2/tests/test_decision.py)
+- [policy_backend_v2/tests/test_github_repository_lifecycle.py](../../policy_backend_v2/tests/test_github_repository_lifecycle.py)
+- [policy_backend_v2/tests/test_governance_contract.py](../../policy_backend_v2/tests/test_governance_contract.py)
+- [policy_backend_v2/tests/test_repository_lifecycle.py](../../policy_backend_v2/tests/test_repository_lifecycle.py)
+- [policy_backend_v2/tests/test_repository_publication.py](../../policy_backend_v2/tests/test_repository_publication.py)
+- [.github/workflows/production-cloud-run.yml](../../.github/workflows/production-cloud-run.yml)
