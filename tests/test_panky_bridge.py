@@ -667,8 +667,14 @@ def test_developer_tool_registration_uses_gateway_connector_not_user_operations(
                           "via_seat_id": "management_01", "reason": "Close the old area"})
 
 
+@pytest.mark.parametrize("surface,operation,status", [
+    ("knowledge", "update", 200),
+    ("contributions", "reconcile_up", 200),
+    ("knowledge", "reconcile_up", 422),
+    ("state", "reconcile_up", 422),
+])
 def test_gateway_context_decision_rejects_legacy_and_uses_verified_actor(
-    monkeypatch, ephemeral_gateway_token,
+    monkeypatch, ephemeral_gateway_token, surface, operation, status,
 ):
     from fastapi.testclient import TestClient
     from app.main import app
@@ -691,14 +697,18 @@ def test_gateway_context_decision_rejects_legacy_and_uses_verified_actor(
     monkeypatch.setattr("app.main.context_decision", decide)
     bearer, _ = issue_access_token("verified-fixture-proof")
     client = TestClient(app)
-    body = {"node_id": "ctx_hq", "surface": "knowledge", "operation": "update",
+    body = {"node_id": "ctx_hq", "surface": surface, "operation": operation,
             "request_id": "fixture-request", "preview": False}
     denied = client.post("/panky/context/decide", json=body,
                          headers={"Authorization": f"Bearer {ephemeral_gateway_token}"})
     allowed = client.post("/panky/context/decide", json=body,
                           headers={"Authorization": f"Bearer {bearer}"})
     assert denied.status_code == 403
-    assert allowed.status_code == 200 and allowed.json()["allowed"] is False
+    assert allowed.status_code == status
+    if status != 200:
+        assert not seen
+        return
+    assert allowed.json()["allowed"] is False
     assert seen[0][0].subject == "google-subject"
     assert seen[0][1] == body
 
