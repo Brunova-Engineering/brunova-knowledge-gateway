@@ -213,7 +213,8 @@ def panky_context_decide(item: PankyContextAction, request: Request):
             or not principal.oidc_subject or not principal.oidc_email):
         raise HTTPException(403, "Panky OIDC identity is required")
     if (item.surface not in {"knowledge", "state", "work", "contributions"}
-            or item.operation not in {"read", "update", "assign", "create"}
+            or item.operation not in {"read", "update", "assign", "create", "reconcile_up"}
+            or (item.operation == "reconcile_up" and item.surface != "contributions")
             or not item.node_id or not item.request_id):
         raise HTTPException(422, "Unsupported context action")
     try:
