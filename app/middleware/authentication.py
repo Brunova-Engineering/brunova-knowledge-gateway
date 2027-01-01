@@ -130,6 +130,7 @@ class GatewayAuthenticationMiddleware:
             or request.url.path in {"/panky/context/catalog", "/panky/context/decide",
                                     "/panky/org-action/catalog",
                                     "/panky/context/uses/complete",
+                                    "/panky/confirmations/action",
                                     "/panky/governance/action",
                                     "/panky/governance/inbox"}
         ):

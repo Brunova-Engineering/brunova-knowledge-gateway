@@ -54,7 +54,8 @@ from app.auth.pubsub_push import parse_pubsub_signal, verify_pubsub_oidc
 from app.agent_signals import AgentSignalInbox
 from app.runtime import get_runtime_gateway
 from app.auth.panky_bridge import PankyBridgeError, PankyIdentity, context_catalog, context_decision, governance_action, governance_inbox, issue_access_token, org_action_catalog, org_action_decision
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from app.auth.panky_bridge import confirmation_action
 
 
 class PankyTokenExchange(BaseModel):
@@ -152,6 +153,30 @@ async def _connected_provider_operations(provider: str) -> list[str]:
         return []
     return sorted({_panky_operation(name, provider, TOOL_CAPABILITIES.get(name))
                    for name in names})
+
+
+class ConfirmationAction(BaseModel, extra="forbid"):
+    action: str = Field(min_length=1, max_length=24)
+    data: dict[str, str] = Field(default_factory=dict, max_length=17)
+
+
+@app.post("/panky/confirmations/action")
+def panky_confirmation_action(item: ConfirmationAction, request: Request):
+    principal = getattr(request.state, "principal", None)
+    if (principal is None or principal.type != "panky"
+            or not principal.oidc_subject or not principal.oidc_email):
+        raise HTTPException(403, "Panky OIDC identity is required")
+    if item.action not in {"routes", "inbox", "receipt", "status", "offer", "authorize", "reject",
+                           "ask", "respond", "withdraw", "revoke", "acknowledge"}:
+        raise HTTPException(422, "Unknown confirmation action")
+    try:
+        result = confirmation_action(PankyIdentity("https://accounts.google.com",
+            principal.oidc_subject, principal.oidc_email), item.action, item.data)
+        if result["status"] == "unavailable":
+            raise HTTPException(403, "Confirmation unavailable")
+        return result
+    except PankyBridgeError:
+        raise HTTPException(503, "Confirmation service unavailable") from None
 
 
 @app.post("/panky/governance/action")
