@@ -23,3 +23,12 @@ A separate read-only Management tool lists bounded Facebook and Instagram reply-
 - `app/source_proposal_store.py`
 - `app/adapters/hubspot/token_store.py`
 - `app/adapters/n8n/config.py`
+
+## Scoped cross-area attestations
+
+The Panky-only confirmation route forwards verified identity to Policy v2.
+Two current, distinct department admins must authorize an expiring, named
+route. No source or file grants are created. Policy rechecks the active
+projection and seat bindings on every use. Confirmation events reuse the
+governance inbox. See policy_backend_v2/README.md and tests/test_panky_bridge.py.
+This is a code contract, not evidence of a deployed or enabled route.

@@ -383,6 +383,31 @@ def governance_action(identity: PankyIdentity, action: str, body: dict) -> dict:
         raise PankyBridgeError("Panky governance is unavailable") from None
 
 
+def confirmation_action(identity: PankyIdentity, action: str, data: dict[str, str]) -> dict:
+    """Internal answer channel only. Never share the underlying resource."""
+    base = os.getenv("PANKY_POLICY_BACKEND_URL", "")
+    if not base.startswith("https://") or policy_v2_mode() != "enforce":
+        raise PankyBridgeError("Confirmation service unavailable")
+    try:
+        workload_token = id_token.fetch_id_token(GoogleRequest(), base)
+        response = httpx.post(
+            f"{base.rstrip('/')}/v2/confirmations/action",
+            headers={"Authorization": f"Bearer {workload_token}"},
+            json={"actor": {"issuer": identity.issuer, "subject": identity.subject,
+                            "email": identity.email}, "action": action, "data": data},
+            timeout=5, follow_redirects=False,
+        )
+        response.raise_for_status()
+        result = response.json()
+        if not isinstance(result,dict) or result.get("status") not in {
+            "unavailable", "recorded", "preview", "not_verified", "available"
+        }:
+            raise ValueError("invalid reply")
+        return result
+    except (httpx.HTTPError, ValueError, TypeError, KeyError):
+        raise PankyBridgeError("Confirmation service unavailable") from None
+
+
 def governance_inbox(identity: PankyIdentity) -> dict:
     base = os.getenv("PANKY_POLICY_BACKEND_URL", "")
     if not base.startswith("https://") or policy_v2_mode() != "enforce":

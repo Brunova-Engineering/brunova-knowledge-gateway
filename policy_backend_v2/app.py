@@ -321,12 +321,39 @@ def context_catalog(item: ActorProof, _: None = Depends(require_gateway),
         raise HTTPException(503, "Context catalog is unavailable") from None
 
 
+class ConfirmationActionRequest(BaseModel, extra="forbid"):
+    actor: ActorProof
+    action: str = Field(min_length=1, max_length=24)
+    data: dict = Field(default_factory=dict)
+
+
+@app.post("/v2/confirmations/action")
+def confirmation_action(item: ConfirmationActionRequest, _: None = Depends(require_gateway),
+                        database: PolicyStoreV2 = Depends(store)) -> dict:
+    from .confirmations import ConfirmationStore
+    try:
+        return ConfirmationStore(database.dsn).action(item.actor.model_dump(), item.action, item.data)
+    except (ValueError, TypeError, KeyError, AttributeError, OverflowError, psycopg.IntegrityError):
+        # Same response for an unauthorized caller, a missing case or a stale preview.
+        return {"status": "unavailable"}
+    except psycopg.Error:
+        raise HTTPException(503, "Confirmation service unavailable") from None
+
+
 @app.post("/v2/governance/inbox")
 def governance_inbox(item: ActorProof, _: None = Depends(require_gateway),
                      database: PolicyStoreV2 = Depends(store)) -> dict:
     try:
-        return GovernanceStore(database.dsn).inbox(
+        existing = GovernanceStore(database.dsn).inbox(
             issuer=item.issuer, subject=item.subject, email=item.email)
+        try:
+            from .confirmations import ConfirmationStore
+            events = ConfirmationStore(database.dsn).action(
+                item.model_dump(), "inbox", {}, events_only=True)
+        except (ValueError, KeyError, TypeError, psycopg.Error):
+            # A separate route outage must not erase the existing governance inbox.
+            events = {"decision_events": [], "decision_events_partial": True}
+        return {**existing, **events}
     except ValueError as exc:
         raise HTTPException(403, str(exc)) from None
     except Exception:

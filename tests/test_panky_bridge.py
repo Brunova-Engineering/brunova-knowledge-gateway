@@ -884,3 +884,41 @@ def test_named_document_resolution_checks_exact_resource_not_parent(monkeypatch)
     assert seen[0]["resource_kind"] == "document"
     assert seen[0]["resource_ref"] == "owned_document"
     assert seen[0]["parent_source"] == "drive_hq"
+
+
+def test_confirmation_gateway_excludes_legacy_identity_and_spoofed_actor(monkeypatch,ephemeral_gateway_token):
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    monkeypatch.setenv("PANKY_POLICY_MODE", "shadow")
+    monkeypatch.setenv("PANKY_POLICY_V2_MODE", "enforce")
+    monkeypatch.setenv("PANKY_GATEWAY_SIGNING_KEY", "x" * 40)
+    monkeypatch.setenv("PANKY_DESKTOP_OAUTH_CLIENT_ID", "fixture-client")
+    monkeypatch.setenv("PANKY_POLICY_BACKEND_URL", "https://policy.example.invalid")
+    monkeypatch.setattr("app.auth.panky_bridge.id_token.verify_oauth2_token",
+                        lambda proof, request, audience: {
+                            "iss":"https://accounts.google.com","aud":audience,
+                            "sub":"verified-subject","email":"dev@example.invalid","email_verified":True})
+    monkeypatch.setattr("app.auth.panky_bridge.id_token.fetch_id_token",
+                        lambda *_:"test-service-token")
+    seen=[]
+    def send(url,**kwargs):
+        seen.append((url,kwargs["json"]))
+        return SimpleNamespace(raise_for_status=lambda:None,
+                               json=lambda:{"status":"available","routes":[]})
+    monkeypatch.setattr("app.auth.panky_bridge.httpx.post",send)
+    bearer,_=issue_access_token("verified-fixture-proof")
+    client=TestClient(app)
+    url="/panky/confirmations/action"
+    def post(token,**other):
+        return client.post(url,json={"action":"routes",**other},headers={"Authorization":"Bearer "+token})
+    assert post(str(ephemeral_gateway_token)).status_code==403
+    assert post(bearer,actor={"subject":"fake"}).status_code==422
+    assert post(bearer,action="share_resource").status_code==422
+    assert not seen
+    assert post(bearer).json()=={"status":"available","routes":[]}
+    assert seen==[("https://policy.example.invalid/v2/confirmations/action",
+                   {"action":"routes","data":{},"actor":{"issuer":"https://accounts.google.com",
+                    "subject":"verified-subject","email":"dev@example.invalid"}})]
+    monkeypatch.setenv("PANKY_POLICY_V2_MODE","shadow")
+    assert post(bearer).status_code==503 and len(seen)==1

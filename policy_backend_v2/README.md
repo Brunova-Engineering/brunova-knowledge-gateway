@@ -71,3 +71,19 @@ does not ask Nat or Ilian for GitHub accounts.
 
 This hook provisions backings named in a protected Core release. It does not
 itself create the Actor, Seat, department, or approval that introduces a node.
+
+## Bounded answers between departments
+
+For the optional confirmation channel, apply migrations/0012_bounded_confirmations.sql
+to the dedicated v2 database only. Keep v1 untouched. Grant the v2 Policy
+service SELECT, INSERT and UPDATE on the new routes and requests, and SELECT
+and INSERT only on their event ledger. Policy and Gateway use the existing
+verified Panky identity. Both distinct area admins must opt in for a named
+requester, reviewer, scope and deadline. A missing second admin, disabled
+assignment or changed Core publication prevents use. Start with no active
+routes. Never assign a role merely to enable a test.
+
+No file sharing, connector changes or new actor permissions. Any answer
+must be re-read through current authority and is only valid for its specific
+question. A refusal reveals no source data. Use the confirmation guide in
+the client for request, receipt, revocation and expiry behavior.
